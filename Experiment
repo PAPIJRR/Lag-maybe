@@ -1,0 +1,92 @@
+-- SERVER SCRIPT: JHUBLÅĞ ALL-IN-ONE / INSANE MODE
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- 🔒 Replace with your Roblox UserId
+local OWNER_USERID = 10447819945
+
+-- Create remote folder
+local remoteFolder = ReplicatedStorage:FindFirstChild("JHUBLAG_Remotes")
+if not remoteFolder then
+    remoteFolder = Instance.new("Folder")
+    remoteFolder.Name = "JHUBLAG_Remotes"
+    remoteFolder.Parent = ReplicatedStorage
+end
+
+-- Remote events
+local spawnRemote = remoteFolder:FindFirstChild("SpawnBlocks") or Instance.new("RemoteEvent", remoteFolder)
+spawnRemote.Name = "SpawnBlocks"
+
+local clearRemote = remoteFolder:FindFirstChild("ClearBlocks") or Instance.new("RemoteEvent", remoteFolder)
+clearRemote.Name = "ClearBlocks"
+
+-- Core function to spawn blocks
+local function spawnBlocks(player, settings)
+    if player.UserId ~= OWNER_USERID then return end
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return end
+
+    local basePos = player.Character.HumanoidRootPart.Position
+    local count = math.clamp(settings.Count or 1000, 1, 50000)
+    local size = settings.Size or Vector3.new(4,4,4)
+    local anchored = settings.Anchored == true
+    local collidable = settings.Collidable ~= false
+    local radius = settings.Radius or 100
+    local tag = "StressBlock"
+
+    for i = 1, count do
+        local part = Instance.new("Part")
+        part.Size = size
+        part.Anchored = anchored
+        part.CanCollide = collidable
+        part.Transparency = 1
+        part.Position = basePos + Vector3.new(
+            math.random(-radius,radius),
+            math.random(5,50),
+            math.random(-radius,radius)
+        )
+        part.Name = tag
+        part.Parent = workspace
+    end
+    print(player.Name.." spawned "..count.." blocks!")
+end
+
+-- Clear all blocks function
+local function clearBlocks(player)
+    if player.UserId ~= OWNER_USERID then return end
+    for _, obj in ipairs(workspace:GetChildren()) do
+        if obj:IsA("Part") and obj.Name == "StressBlock" then
+            obj:Destroy()
+        end
+    end
+    print("All blocks cleared!")
+end
+
+-- RemoteEvent listeners
+spawnRemote.OnServerEvent:Connect(function(player, settings)
+    spawnBlocks(player, settings)
+end)
+
+clearRemote.OnServerEvent:Connect(function(player)
+    clearBlocks(player)
+end)
+
+-- INSANE MODE shortcut (50,000 blocks, unanchored, collidable, auto-clear 10s)
+Players.PlayerAdded:Connect(function(player)
+    if player.UserId == OWNER_USERID then
+        player.Chatted:Connect(function(msg)
+            if msg:lower() == "!insane" then
+                local insaneSettings = {
+                    Count = 50000,
+                    Size = Vector3.new(4,4,4),
+                    Anchored = false,
+                    Collidable = true,
+                    Radius = 200
+                }
+                spawnBlocks(player, insaneSettings)
+                delay(10, function()
+                    clearBlocks(player)
+                end)
+            end
+        end)
+    end
+end)
